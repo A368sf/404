@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>404 — Page not found (Play Snake!)</title>
+  <style>
+    :root{ --bg:#0f1720; --card:#0b1220; --accent:#16a34a; --text:#e6eef8; }
+    html,body{height:100%; margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;}
+    body{background:linear-gradient(180deg,#071026 0%, #071a2a 60%); color:var(--text); display:flex; align-items:center; justify-content:center; padding:20px;}
+    .wrap{max-width:900px; width:100%; display:grid; grid-template-columns: 1fr 420px; gap:20px; align-items:center;}
+    .info{ padding:28px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    h1{margin:0 0 8px; font-size:2.2rem; letter-spacing: -1px;}
+    p{margin:0 0 12px; color:#b9c7d9;}
+    a.button{display:inline-block; background:var(--accent); color:#062018; padding:8px 12px; border-radius:8px; text-decoration:none; font-weight:600; margin-right:8px;}
+    small{display:block;margin-top:8px;color:#9bb0cc;}
+    .gamecard{ padding:20px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; box-shadow:0 6px 18px rgba(2,6,23,0.6); display:flex; flex-direction:column; align-items:center;}
+    canvas{ background: #071423; border-radius:10px; display:block; touch-action:none; }
+    .hud{width:100%; display:flex; justify-content:space-between; margin-top:12px; color:#bcd6ee; font-weight:600;}
+    .controls{font-size:0.92rem;color:#9fb7d5;margin-top:12px;}
+    @media (max-width:880px){ .wrap{grid-template-columns:1fr; } .gamecard{order:-1} }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="main">
+    <div class="info">
+      <h1>404 — Page not found</h1>
+      <p>Looks like the page you're trying to reach doesn't exist. While you're here, try a quick game of Snake!</p>
+      <a class="button" href="/">Return home</a>
+      <a class="button" href="https://github.com/A368sf" target="_blank" rel="noopener">My GitHub</a>
+      <small>Use arrow keys or swipe to move. Eat apples to grow. Don't hit the wall or yourself.</small>
+    </div>
+
+    <div class="gamecard" aria-label="Snake game 404">
+      <canvas id="game" width="400" height="400" role="img" aria-label="Snake game canvas"></canvas>
+      <div class="hud"><div>Score: <span id="score">0</span></div><div><button id="restart" class="button" style="background:#0369a1;color:#e6f6ff;padding:6px 10px;border-radius:8px;border:none;">Restart</button></div></div>
+      <div class="controls">Controls: Arrow keys (desktop) • Swipe (mobile)</div>
+    </div>
+  </div>
+
+  <script>
+  // Simple Snake game — single-file, small, mobile friendly
+  (function(){
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const restartBtn = document.getElementById('restart');
+
+    // Grid settings
+    const tileCount = 20; // grid size (20x20)
+    let tileSize; // computed to fit canvas
+    const baseCanvasSize = 400;
+
+    // Game state
+    let snake = [{x:10,y:10}];
+    let dir = {x:0,y:0};
+    let apple = {x:5,y:5};
+    let score = 0;
+    let speed = 8; // moves per second
+    let lastFrame = 0;
+    let gameOver = false;
+
+    function resize() {
+      // Adjust canvas display size for device width while keeping internal resolution set
+      const max = Math.min(window.innerWidth - 48, 420);
+      canvas.style.width = max + 'px';
+      canvas.style.height = max + 'px';
+      tileSize = baseCanvasSize / tileCount;
+    }
+
+    function placeApple(){
+      let tries = 0;
+      while (tries < 1000) {
+        const x = Math.floor(Math.random()*tileCount);
+        const y = Math.floor(Math.random()*tileCount);
+        if (!snake.some(p=>p.x===x && p.y===y)) { apple={x,y}; return; }
+        tries++;
+      }
+    }
+
+    function restart() {
+      snake = [{x:10,y:10}];
+      dir = {x:0,y:0};
+      placeApple();
+      score = 0;
+      speed = 8;
+      gameOver = false;
+      scoreEl.textContent = score;
+    }
+
+    function draw() {
+      // clear
+      ctx.fillStyle = '#071423';
+      ctx.fillRect(0,0,baseCanvasSize,baseCanvasSize);
+
+      // draw apple
+      ctx.fillStyle = '#ff3b30';
+      ctx.beginPath();
+      const ax = apple.x * tileSize + tileSize/2;
+      const ay = apple.y * tileSize + tileSize/2;
+      ctx.arc(ax, ay, tileSize*0.38, 0, Math.PI*2);
+      ctx.fill();
+
+      // draw snake
+      for (let i=0;i<snake.length;i++){
+        ctx.fillStyle = i===0 ? '#16a34a' : '#0ea5a2';
+        const p = snake[i];
+        ctx.fillRect(p.x*tileSize + 1, p.y*tileSize + 1, tileSize-2, tileSize-2);
+      }
+
+      if (gameOver) {
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(0,0,baseCanvasSize,baseCanvasSize);
+        ctx.fillStyle = '#fff';
+        ctx.font = '28px system-ui, Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('Game Over', baseCanvasSize/2, baseCanvasSize/2 - 8);
+        ctx.font = '16px system-ui, Arial';
+        ctx.fillText('Press Restart or any arrow to play again', baseCanvasSize/2, baseCanvasSize/2 + 18);
+      }
+    }
+
+    function update(dt){
+      if (gameOver) return;
+      // Move snake
+      const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+      // hit wall?
+      if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) { gameOver = true; return; }
+      // hit self?
+      if (snake.some(p => p.x===head.x && p.y===head.y)) { gameOver = true; return; }
+      snake.unshift(head);
+
+      // eat apple?
+      if (head.x === apple.x && head.y === apple.y) {
+        score += 1;
+        scoreEl.textContent = score;
+        placeApple();
+        if (score % 5 === 0) speed = Math.min(18, speed + 1); // increase difficulty
+      } else {
+        snake.pop();
+      }
+    }
+
+    // Game loop using requestAnimationFrame but stepping at 'speed' ticks/sec
+    function loop(ts){
+      if (!lastFrame) lastFrame = ts;
+      const secondsPerTick = 1 / speed;
+      if ((ts - lastFrame)/1000 >= secondsPerTick) {
+        lastFrame = ts;
+        update();
+        draw();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // Input handlers
+    window.addEventListener('keydown', (e)=>{
+      const k = e.key;
+      if (k === 'ArrowUp' && dir.y !== 1) dir = {x:0,y:-1};
+      else if (k === 'ArrowDown' && dir.y !== -1) dir = {x:0,y:1};
+      else if (k === 'ArrowLeft' && dir.x !== 1) dir = {x:-1,y:0};
+      else if (k === 'ArrowRight' && dir.x !== -1) dir = {x:1,y:0};
+      else return;
+      if (gameOver) restart();
+    });
+
+    // Simple swipe detection for touch devices
+    let touchStartX=0, touchStartY=0;
+    canvas.addEventListener('touchstart', (e)=>{
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+    }, {passive:true});
+    canvas.addEventListener('touchend', (e)=>{
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      if (Math.hypot(dx,dy) < 20) return; // tap
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 0 && dir.x !== -1) dir = {x:1,y:0};
+        else if (dx < 0 && dir.x !== 1) dir = {x:-1,y:0};
+      } else {
+        if (dy > 0 && dir.y !== -1) dir = {x:0,y:1};
+        else if (dy < 0 && dir.y !== 1) dir = {x:0,y:-1};
+      }
+      if (gameOver) restart();
+    }, {passive:true});
+
+    restartBtn.addEventListener('click', ()=> restart());
+
+    // Initialize
+    resize();
+    window.addEventListener('resize', resize);
+    placeApple();
+    draw();
+    requestAnimationFrame(loop);
+
+    // If page loads on a 404 path, this file is served; everything is inline so relative paths won't break.
+    // You can tweak tileCount or styling here.
+  })();
+  </script>
+</body>
+</html>
